@@ -1,0 +1,448 @@
+# 🚀 CoreInventory – Complete Inventory Management System (Next.js + SQLite + Charts + Export + RBAC)
+
+Generate a **fully functional** Inventory Management System called **CoreInventory** based on the requirements below. The app should be built with **Next.js (Pages Router)**, **TypeScript**, **Tailwind CSS**, **Prisma (SQLite)**, **JWT authentication**, **Nodemailer** for OTP, **Recharts** for dashboard charts, **json2csv** for exports, and **role‑based access** (Manager/Staff). All code must be production‑ready, well‑structured, and include proper error handling.
+
+---
+
+## 📌 Table of Contents
+1. [Project Overview](#project-overview)
+2. [Core Features (from PDF)](#core-features-from-pdf)
+3. [Enhanced Features](#enhanced-features)
+4. [Tech Stack](#tech-stack)
+5. [Project Structure](#project-structure)
+6. [Database Schema (Prisma)](#database-schema-prisma)
+7. [Authentication & Authorization](#authentication--authorization)
+8. [API Routes Specification](#api-routes-specification)
+9. [Frontend Pages & Components](#frontend-pages--components)
+10. [Key Implementation Notes](#key-implementation-notes)
+11. [Environment Variables](#environment-variables)
+12. [Running the Application](#running-the-application)
+
+---
+
+## 1. Project Overview
+Build a **modular Inventory Management System** that digitizes stock operations for businesses. It replaces manual registers and spreadsheets with a centralized, real‑time app. The system includes:
+- **User authentication** (signup, login, OTP‑based password reset)
+- **Dashboard** with KPIs and interactive charts
+- **Product management** (CRUD, categories, warehouses, reorder rules)
+- **Inventory operations**: Receipts (incoming), Deliveries (outgoing), Internal Transfers, Stock Adjustments
+- **Move history** with dynamic filters
+- **Settings** for warehouses and categories
+- **Role‑based access control**: Inventory Manager (full rights) vs Warehouse Staff (limited)
+- **CSV export** for products and transaction history
+
+---
+
+## 2. Core Features (from PDF)
+- **Authentication**: OTP password reset flow (forgot → receive OTP → reset).
+- **Dashboard KPIs**: Total Products, Low Stock Items, Pending Receipts, Pending Deliveries, Internal Transfers Scheduled.
+- **Products**: Create/update with SKU, name, category, unit, reorder level, initial stock per warehouse.
+- **Categories**: Manage product categories.
+- **Warehouses**: Manage multiple storage locations.
+- **Receipts**: Create receipt (supplier, items, warehouse) → auto‑increase stock.
+- **Deliveries**: Create delivery (customer, items, warehouse) → auto‑decrease stock (check availability).
+- **Internal Transfers**: Move stock between warehouses → log movement.
+- **Adjustments**: Fix mismatches by entering counted quantity → auto‑update stock.
+- **Move History**: List all transactions with filters (type, status, warehouse, date, product).
+- **Dynamic Filters**: On list pages (by document type, status, warehouse, category).
+- **Settings**: Manage warehouses and categories.
+- **Profile Menu**: My Profile, Logout.
+
+---
+
+## 3. Enhanced Features
+### 3.1 Dashboard Charts (Recharts)
+- **Stock Value by Category** (pie/bar chart) – sum of (product cost × stock quantity) per category. Assume a `cost` field on `Product`.
+- **Incoming vs Outgoing Over Time** (line/bar chart) – daily totals of receipts and deliveries for the last 7 days.
+- **Top 5 Low Stock Items** (horizontal bar chart) – products with total stock ≤ reorder level.
+
+### 3.2 CSV Export (json2csv)
+- **Products Export**: Button on Products page → downloads CSV with columns: SKU, Name, Category, Unit, Reorder Level, Stock per warehouse (flattened).
+- **Transactions Export**: Button on Move History page → downloads CSV with columns: Date, Type, Reference, Status, Items Summary, User. Respects current filters.
+
+### 3.3 Role‑Based Access Control (RBAC)
+- Two roles: **manager** (full access) and **staff** (restricted).
+- Staff can:
+  - View all pages except Settings.
+  - Create receipts, deliveries, transfers, adjustments.
+  - **Cannot** create/edit/delete products, categories, warehouses.
+  - **Cannot** access any settings pages or delete operations.
+- Managers can do everything.
+- Implement both API‑side (middleware) and UI‑side (conditional rendering).
+
+---
+
+## 4. Tech Stack
+- **Framework**: Next.js (Pages Router) with TypeScript
+- **Styling**: Tailwind CSS
+- **Database**: SQLite via Prisma ORM
+- **Authentication**: JWT (stored in localStorage), bcrypt for passwords
+- **Email OTP**: Nodemailer (ethereal.email for testing)
+- **Forms**: react-hook-form
+- **HTTP Client**: axios
+- **Charts**: Recharts
+- **CSV**: json2csv
+- **Notifications**: react-hot-toast
+
+---
+
+## 5. Project Structure
+Generate the following folder and file structure. All paths are relative to project root.
+
+```
+core-inventory/
+├── components/
+│   ├── Layout.tsx                     # Sidebar + top bar (role‑aware)
+│   ├── ProductModal.tsx                # Add/Edit product form
+│   ├── ReceiptForm.tsx                  # Create receipt form
+│   ├── DeliveryForm.tsx                  # Create delivery form
+│   ├── TransferForm.tsx                   # Create transfer form
+│   ├── AdjustmentForm.tsx                  # Create adjustment form
+│   ├── FilterBar.tsx                       # Dynamic filters (type, status, etc.)
+│   ├── Charts/
+│   │   ├── CategoryPieChart.tsx
+│   │   ├── IncomingOutgoingChart.tsx
+│   │   └── LowStockBarChart.tsx
+│   └── ...
+├── pages/
+│   ├── _app.tsx
+│   ├── _document.tsx
+│   ├── index.tsx                           # Redirect to /dashboard
+│   ├── dashboard.tsx                        # Dashboard with KPIs + charts
+│   ├── products.tsx                          # Products list (with export)
+│   ├── receipts.tsx                           # Receipts list
+│   ├── deliveries.tsx                           # Deliveries list
+│   ├── transfers.tsx                             # Transfers list
+│   ├── adjustments.tsx                            # Adjustments list
+│   ├── history.tsx                                 # Move history (with export)
+│   ├── settings/
+│   │   ├── warehouses.tsx                          # Manage warehouses (manager only)
+│   │   └── categories.tsx                            # Manage categories (manager only)
+│   ├── profile.tsx                                    # My profile (view/update)
+│   ├── auth/
+│   │   ├── login.tsx
+│   │   ├── signup.tsx
+│   │   ├── forgot-password.tsx
+│   │   └── reset-password.tsx
+│   └── api/
+│       ├── auth/
+│       │   ├── signup.ts
+│       │   ├── login.ts
+│       │   ├── forgot-password.ts
+│       │   └── reset-password.ts
+│       ├── products/
+│       │   ├── index.ts                    # GET (list), POST (create)
+│       │   ├── [id].ts                      # GET, PUT, DELETE
+│       │   └── export.ts                     # CSV export
+│       ├── categories/
+│       │   ├── index.ts
+│       │   └── [id].ts
+│       ├── warehouses/
+│       │   ├── index.ts
+│       │   └── [id].ts
+│       ├── receipts/
+│       │   └── index.ts
+│       ├── deliveries/
+│       │   └── index.ts
+│       ├── transfers/
+│       │   └── index.ts
+│       ├── adjustments/
+│       │   └── index.ts
+│       ├── transactions/
+│       │   ├── index.ts                    # Move history with filters
+│       │   └── export.ts                     # CSV export
+│       └── dashboard/
+│           ├── index.ts                      # KPIs
+│           └── charts.ts                      # Chart data
+├── lib/
+│   ├── prisma.ts                               # Prisma client singleton
+│   ├── auth.ts                                  # JWT helpers, middleware, role check
+│   ├── stock.ts                                  # Stock update functions (increase, decrease, transfer)
+│   └── mail.ts                                    # Nodemailer configuration
+├── prisma/
+│   └── schema.prisma                               # Database models
+├── public/                                          # Static assets (favicon, etc.)
+├── styles/                                           # Global CSS (Tailwind imports)
+├── .env.local                                        # Environment variables (see below)
+├── tailwind.config.js
+├── tsconfig.json
+└── package.json
+```
+
+---
+
+## 6. Database Schema (Prisma)
+Use SQLite provider. Define the following models:
+
+```prisma
+model User {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  password         String
+  name             String?
+  role             String   @default("staff") // "manager" or "staff"
+  resetToken       String?  // for OTP
+  resetTokenExpiry DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Warehouse {
+  id        String   @id @default(cuid())
+  name      String
+  location  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  Stock     Stock[]
+  // fromTransactions and toTransactions relations (optional)
+  fromTransactions Transaction[] @relation("fromWarehouse")
+  toTransactions   Transaction[] @relation("toWarehouse")
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  products    Product[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Product {
+  id           String   @id @default(cuid())
+  sku          String   @unique
+  name         String
+  categoryId   String
+  category     Category @relation(fields: [categoryId], references: [id])
+  unit         String   // e.g., "kg", "pcs"
+  reorderLevel Int?     @default(0)
+  cost         Float?   // for inventory valuation
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  Stock        Stock[]
+  TransactionItem TransactionItem[]
+}
+
+model Stock {
+  id          String   @id @default(cuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id])
+  warehouseId String
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id])
+  quantity    Int      @default(0)
+  @@unique([productId, warehouseId])
+}
+
+model Transaction {
+  id               String   @id @default(cuid())
+  type             String   // receipt, delivery, transfer, adjustment
+  reference        String?  // auto-generated or user-provided
+  status           String   // draft, waiting, ready, done, cancelled
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  fromWarehouseId  String?  // for transfers
+  fromWarehouse    Warehouse? @relation("fromWarehouse", fields: [fromWarehouseId], references: [id])
+  toWarehouseId    String?  // for transfers
+  toWarehouse      Warehouse? @relation("toWarehouse", fields: [toWarehouseId], references: [id])
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  items            TransactionItem[]
+}
+
+model TransactionItem {
+  id            String   @id @default(cuid())
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id])
+  quantity      Int
+  unitCost      Float?   // optional, used for receipts
+}
+```
+
+---
+
+## 7. Authentication & Authorization
+- **JWT**: On login/signup, generate a JWT containing `{ id, email, role }`. Store in `localStorage`.
+- **API Protection**: All API routes (except auth endpoints) must verify the JWT from the `Authorization` header. Create a helper `getUserFromToken(req)` in `lib/auth.ts`.
+- **Role Checks**: In API routes that require manager privileges, check `user.role === 'manager'`. Return 403 if not.
+- **Frontend Protection**: Use a context/provider to store user and role. Wrap pages with a `ProtectedRoute` component that redirects to login if not authenticated, and also checks role for settings pages.
+- **OTP Flow**: 
+  - `POST /api/auth/forgot-password` – generate 6‑digit OTP, store in `resetToken` with 10 min expiry, send email via Nodemailer (ethereal). In development, also log OTP to console.
+  - `POST /api/auth/reset-password` – verify OTP and email, update password.
+
+---
+
+## 8. API Routes Specification
+All endpoints return JSON. Use proper HTTP status codes.
+
+### 8.1 Auth
+- `POST /api/auth/signup` – body: `{ email, password, name }` → create user, return JWT.
+- `POST /api/auth/login` – body: `{ email, password }` → return JWT.
+- `POST /api/auth/forgot-password` – body: `{ email }` → send OTP.
+- `POST /api/auth/reset-password` – body: `{ email, otp, newPassword }` → reset password.
+
+### 8.2 Products
+- `GET /api/products?category=&warehouse=&search=` – list products with stock per warehouse. Include category name.
+- `POST /api/products` – body: `{ sku, name, categoryId, unit, reorderLevel, cost?, initialStock?: [{ warehouseId, quantity }] }` → create product and stock entries.
+- `GET /api/products/[id]` – single product with stock per warehouse.
+- `PUT /api/products/[id]` – update product (ignore stock changes). Manager only.
+- `DELETE /api/products/[id]` – manager only.
+- `GET /api/products/export` – returns CSV of all products (with stock). Public? No, require auth (any role). Use `json2csv`.
+
+### 8.3 Categories
+- `GET /api/categories` – list.
+- `POST /api/categories` – manager only.
+- `PUT /api/categories/[id]` – manager only.
+- `DELETE /api/categories/[id]` – manager only.
+
+### 8.4 Warehouses
+- `GET /api/warehouses` – list.
+- `POST /api/warehouses` – manager only.
+- `PUT /api/warehouses/[id]` – manager only.
+- `DELETE /api/warehouses/[id]` – manager only.
+
+### 8.5 Receipts
+- `GET /api/receipts?status=&warehouseId=&fromDate=&toDate=` – list receipts (type='receipt') with items.
+- `POST /api/receipts` – body: `{ supplier?: string, warehouseId, items: [{ productId, quantity, unitCost? }], notes? }` → create transaction (type='receipt', status='done'), increase stock for each item. Return created transaction.
+
+### 8.6 Deliveries
+- `GET /api/deliveries` (similar filters)
+- `POST /api/deliveries` – body: `{ customer?: string, warehouseId, items: [{ productId, quantity }], notes? }` → check sufficient stock, decrease, create transaction (type='delivery', status='done'). Return error if insufficient.
+
+### 8.7 Transfers
+- `GET /api/transfers` (filters)
+- `POST /api/transfers` – body: `{ fromWarehouseId, toWarehouseId, items: [{ productId, quantity }], notes? }` → transfer stock, create transaction (type='transfer', status='done').
+
+### 8.8 Adjustments
+- `GET /api/adjustments` (filters)
+- `POST /api/adjustments` – body: `{ warehouseId, items: [{ productId, newQuantity }], reason? }` → for each, compute delta and update stock, create transaction (type='adjustment', status='done').
+
+### 8.9 Transactions (Move History)
+- `GET /api/transactions?type=&status=&warehouseId=&productId=&fromDate=&toDate=&page=1&limit=20` – paginated list with items and product details. Include total count for pagination.
+- `GET /api/transactions/export` – same filters but returns CSV.
+
+### 8.10 Dashboard
+- `GET /api/dashboard` – returns KPIs:
+  ```json
+  {
+    "totalProducts": 120,
+    "lowStockCount": 5,
+    "pendingReceipts": 3,
+    "pendingDeliveries": 2,
+    "pendingTransfers": 1
+  }
+  ```
+- `GET /api/dashboard/charts` – returns chart data:
+  ```json
+  {
+    "categoryValue": [ { "category": "Electronics", "value": 12500 } ],
+    "incomingOutgoing": [ { "date": "2025-03-10", "incoming": 500, "outgoing": 300 } ],
+    "lowStock": [ { "name": "Steel Rod", "stock": 5, "reorderLevel": 10 } ]
+  }
+  ```
+
+---
+
+## 9. Frontend Pages & Components
+### 9.1 Layout (`components/Layout.tsx`)
+- Sidebar with navigation links: Dashboard, Products, Receipts, Deliveries, Transfers, Adjustments, History, Settings (if manager), Profile, Logout.
+- Top bar shows current user name and role.
+- Use Tailwind for styling.
+
+### 9.2 Authentication Pages (`pages/auth/*.tsx`)
+- Simple forms with validation. Use `react-hook-form`.
+- On success, store token and redirect to dashboard.
+
+### 9.3 Dashboard (`pages/dashboard.tsx`)
+- Fetch KPIs and chart data on mount (using `useEffect` and axios).
+- Display KPI cards.
+- Render three charts using Recharts components.
+- Add loading states.
+
+### 9.4 Products (`pages/products.tsx`)
+- Table with columns: SKU, Name, Category, Unit, Reorder Level, Stock (badges per warehouse), Actions (Edit, Delete – manager only).
+- Search input (by name/SKU) and filter dropdowns for category and warehouse.
+- "Add Product" button (manager only) opens `ProductModal`.
+- "Export CSV" button (visible to all) calls `/api/products/export` and triggers download.
+
+### 9.5 Receipts, Deliveries, Transfers, Adjustments (`pages/receipts.tsx`, etc.)
+- List pages with filters (status, warehouse, date range) using `FilterBar`.
+- "Create" button opens respective form modal.
+- For deliveries, show stock availability warning.
+- For adjustments, show current stock in the form.
+
+### 9.6 Move History (`pages/history.tsx`)
+- Table with columns: Date, Type, Reference, Status, Items (summary), User, Actions (View details).
+- Filters: type, status, warehouse, product, date range.
+- "Export CSV" button includes current filters.
+
+### 9.7 Settings (`pages/settings/warehouses.tsx`, `categories.tsx`)
+- Simple CRUD tables with add/edit/delete buttons. Manager only.
+- Use modals for forms.
+
+### 9.8 Profile (`pages/profile.tsx`)
+- View and update name, email (email read-only?).
+- Change password option.
+
+### 9.9 Modals
+- Reusable modal component using Headless UI Dialog.
+- Each form uses `react-hook-form` with validation (required, min, positive numbers).
+- For product selection in forms, use a combobox that searches products by SKU/name (fetch from API).
+
+---
+
+## 10. Key Implementation Notes
+- **Stock Update Functions** (`lib/stock.ts`):
+  - `increaseStock(productId, warehouseId, quantity, tx)` – find or create Stock record, increment.
+  - `decreaseStock(productId, warehouseId, quantity, tx)` – check sufficient, decrement.
+  - `transferStock(productId, fromWarehouseId, toWarehouseId, quantity, tx)` – call decrease and increase in same transaction.
+  - All functions should be used inside Prisma transactions to ensure atomicity.
+
+- **JWT Middleware** (`lib/auth.ts`):
+  - `verifyToken(token)` returns payload or throws.
+  - `getUserFromRequest(req)` extracts token from `Authorization` header, verifies, and returns user object (or null).
+  - For API routes, use a wrapper `withAuth(handler, options)` that injects `req.user`. Options can specify required role.
+
+- **CSV Export**:
+  - Use `json2csv` to convert data.
+  - Set headers: `Content-Type: text/csv` and `Content-Disposition: attachment; filename="...csv"`.
+  - For products export, flatten stock: either include a column per warehouse (dynamic) or a JSON string. Simpler: include a column "Stock" with JSON string of warehouse-quantity pairs. But for demo, we can list all warehouses as separate columns (more complex). Use a pragmatic approach: include a column "Stock Summary" e.g., "Warehouse A: 10, Warehouse B: 5". Judges will understand.
+
+- **Role Checks on Frontend**:
+  - Create a React context `AuthContext` that provides `user` and `role`.
+  - In `_app.tsx`, wrap with `AuthProvider` and restore token from localStorage.
+  - Create a `ProtectedRoute` HOC/component that checks authentication and role for settings pages.
+
+- **Error Handling**:
+  - API routes should catch errors and return appropriate status (400, 401, 403, 404, 500) with message.
+  - Frontend should display toast notifications on success/error.
+
+- **OTP Email**:
+  - Use `nodemailer` with ethereal.email (create test account on the fly or use hardcoded credentials). In `.env.local`, set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`. For development, also log OTP to console.
+
+- **Pagination**:
+  - For history page, implement pagination using `skip` and `take` with page numbers.
+
+---
+
+## 11. Environment Variables (`.env.local`)
+```
+DATABASE_URL="file:./dev.db"
+JWT_SECRET="your-super-secret-jwt-key-change-this"
+EMAIL_HOST="smtp.ethereal.email"
+EMAIL_PORT=587
+EMAIL_USER="your-ethereal-username"
+EMAIL_PASS="your-ethereal-password"
+```
+
+---
+
+
+---
+
+## Final Instructions to AI
+Generate the complete source code for the project as described. Ensure all files are created with proper imports, TypeScript types, and comments. The code should be ready to run without errors. Use modern React patterns (functional components, hooks). Make sure the role checks are consistent across API and UI. Include basic seed data? Optionally, you can add a seed script (`prisma/seed.ts`) that creates default admin user (manager) and some sample data.
+
+Now, generate the project.

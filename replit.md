@@ -94,3 +94,40 @@ Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHea
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+
+### `artifacts/core-inventory` (`@workspace/core-inventory`)
+
+React + Vite frontend for CoreInventory. Deployed at path `/`.
+
+- Full inventory management system UI
+- Pages: Login, Signup, ForgotPassword, ResetPassword, Dashboard, Products, Receipts, Deliveries, Transfers, Adjustments, History, Categories, Warehouses, Profile
+- Auth: JWT stored in `localStorage` as `core_inventory_token`, injected into every API call via `lib/api-client-react/src/custom-fetch.ts`
+- Role-based access: Manager vs Staff (manager-only pages: Categories, Warehouses)
+- Charts: Recharts (LineChart for movements, PieChart for stock by category)
+- CSV export: `downloadCSV()` utility in `src/lib/utils.ts`
+- Auth context split: `src/hooks/auth-context.tsx` (AuthProvider component) and `src/hooks/use-auth.tsx` (useAuth hook only) — split for Vite HMR compatibility
+
+## Demo Accounts
+
+- **Manager**: `manager@example.com` / `manager123`
+- **Staff**: `staff@example.com` / `staff123`
+
+## Database Schema
+
+Tables: `users`, `categories`, `warehouses`, `products`, `stock`, `transactions`, `transaction_items`
+
+Seeded demo data: 3 categories, 2 warehouses, 7 products, initial stock entries.
+
+## API Routes
+
+All routes mounted at `/api`:
+- `POST /auth/login`, `POST /auth/signup`, `GET /auth/me`, `POST /auth/forgot-password`, `POST /auth/reset-password`
+- `GET/POST /categories`, `GET/PUT/DELETE /categories/:id`
+- `GET/POST /warehouses`, `GET/PUT/DELETE /warehouses/:id`
+- `GET/POST /products`, `GET/PUT/DELETE /products/:id`
+- `GET/POST /receipts`, `POST /receipts/:id/validate`, `POST /receipts/:id/cancel`
+- `GET/POST /deliveries`, `POST /deliveries/:id/validate`, `POST /deliveries/:id/cancel`
+- `GET/POST /transfers`, `POST /transfers/:id/validate`, `POST /transfers/:id/cancel`
+- `GET/POST /adjustments`
+- `GET /transactions`, `GET /transactions/export` (CSV)
+- `GET /dashboard/kpis`, `GET /dashboard/charts`

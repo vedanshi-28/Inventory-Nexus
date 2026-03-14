@@ -1,0 +1,17 @@
+packages:
+  "recharts": "For dashboard KPI and analytical charts"
+  "date-fns": "For formatting dates cleanly"
+  "lucide-react": "For beautiful consistent icons"
+  "clsx": "For conditional tailwind class merging"
+  "tailwind-merge": "For conditional tailwind class merging"
+  "react-hook-form": "For form state management"
+  "@hookform/resolvers": "For form validation with Zod"
+
+images:
+  - path: "artifacts/core-inventory/public/images/auth-bg.png"
+    description: "Abstract minimal geometric gradient background in deep indigo and white with soft light leaks, corporate saas style"
+    aspect_ratio: "16:9"
+
+notes:
+  - Assumes global fetch interceptor is sufficient for attaching JWT tokens to requests made by generated API hooks.
+  - CSV exports use standard fetch to download Blobs.
