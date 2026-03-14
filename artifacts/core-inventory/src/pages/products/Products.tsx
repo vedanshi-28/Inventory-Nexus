@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useListProducts, useListCategories, useListWarehouses, useCreateProduct, useDeleteProduct, useUpdateProduct } from "@workspace/api-client-react";
 import { useAuth } from "@/hooks/use-auth";
-import { downloadCSV, formatCurrency } from "@/lib/utils";
+import { cn, downloadCSV, formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
